@@ -5,6 +5,15 @@ DPKG_TRIGGERS="/var/lib/dpkg/triggers/File"
 if [ -e $INITRAMFS_CONF ]; then
     sudo sed -i 's/yes/no/g' $INITRAMFS_CONF
 fi
+# dracut (default since ubuntu 25.10) has no setting to disable
+# updates: replace update-initramfs, called by package triggers,
+# with no-op.
+if [ ! -e $INITRAMFS_CONF ] && [ -e /usr/sbin/update-initramfs ]; then
+    sudo dpkg-divert --local --rename \
+        --divert /usr/sbin/update-initramfs.distrib \
+        --add /usr/sbin/update-initramfs
+    sudo ln -sf /bin/true /usr/sbin/update-initramfs
+fi
 sudo rm -f /var/lib/man-db/auto-update
 
 if [ -e $DPKG_TRIGGERS ]; then
